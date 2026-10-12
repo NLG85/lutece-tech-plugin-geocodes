@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import javax.servlet.http.HttpServletRequest;
@@ -18,6 +19,7 @@ import fr.paris.lutece.plugins.geocodes.business.CityGroup;
 import fr.paris.lutece.plugins.geocodes.business.CityHome;
 import fr.paris.lutece.plugins.geocodes.business.GeocodesChangesStatusEnum;
 import fr.paris.lutece.portal.service.util.AppException;
+import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.util.mvc.admin.annotations.Controller;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.Action;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.View;
@@ -62,6 +64,11 @@ public class ChangesJspBean extends AbstractManageGeoCodesJspBean <String, CityG
 
     private static final String JSP_MANAGE_CHANGES = "jsp/admin/plugins/geocodes/ManageChanges.jsp";
 
+    // Comma-separated list of INSEE city codes excluded from the changes list (configurable).
+    // Defaults to the cities with arrondissements: Paris (75056), Marseille (13055), Lyon (69123).
+    private static final String PROPERTY_EXCLUDED_CODES = "geocodes.manage_changes.excluded.codes";
+    private static final String DEFAULT_EXCLUDED_CODES = "75056,13055,69123";
+
     private List<String> _listCityCodesChanges = new ArrayList<>();
     private String _status;
 
@@ -77,7 +84,11 @@ public class ChangesJspBean extends AbstractManageGeoCodesJspBean <String, CityG
 
         if ( request.getParameter( AbstractPaginator.PARAMETER_PAGE_INDEX ) == null || _listCityCodesChanges.isEmpty( ) )
         {
-            _listCityCodesChanges = CityHome.getAllCitiesWithChanges( this.cleanLabel( cityLabel ), cityCode, placeCode, approximate, _status );
+            final Set<String> excludedCodes = this.getExcludedCodes( );
+            _listCityCodesChanges = CityHome.getAllCitiesWithChanges( this.cleanLabel( cityLabel ), cityCode, placeCode, approximate, _status )
+                    .stream( )
+                    .filter( code -> !excludedCodes.contains( code ) )
+                    .collect( Collectors.toList( ) );
         }
 
         final Map<String, Object> model = getPaginatedListModel( request, MARK_CITY_LIST, _listCityCodesChanges, JSP_MANAGE_CHANGES, this.cleanLabel( cityLabel ),
@@ -102,7 +113,11 @@ public class ChangesJspBean extends AbstractManageGeoCodesJspBean <String, CityG
             cityGroup.setCode( code );
 
             List<City> cityList = CityHome.getCitiesListByCode( code );
-            List<CityChanges> cityChangesList = CityHome.getChangesListByCode( code );
+            // Exclude changes whose linked_code is set: they belong to the linked code's group
+            // (handled separately below via getChangesListByLinkedCode).
+            List<CityChanges> cityChangesList = CityHome.getChangesListByCode( code ).stream( )
+                    .filter( c -> StringUtils.isEmpty( c.getLinkedCode( ) ) )
+                    .collect( Collectors.toList( ) );
             cityGroup.setCodeZone( cityList.isEmpty() ? null : cityList.get( 0 ).getCodeZone( ) );
             cityList.forEach( city -> {
                 List<CityChanges> cityChangesListCopy = new ArrayList<>(cityChangesList);
@@ -125,6 +140,42 @@ public class ChangesJspBean extends AbstractManageGeoCodesJspBean <String, CityG
                 cityGroup.getNewCities().addAll(cityChangesList);
                 cityGroup.setPendingChanges(cityGroup.getPendingChanges() + cityChangesList.size());
             }
+
+            // Attach changes that target predecessor (or otherwise linked) cities to this group,
+            // so a single admin page surfaces both the new city proposal and the proposed closures.
+            List<CityChanges> linkedChangesList = CityHome.getChangesListByLinkedCode( code );
+            for ( CityChanges linkedChange : linkedChangesList )
+            {
+                City linkedCity = CityHome.getCityByCodeAndDate( linkedChange.getCode( ), linkedChange.getDateValidityStart( ) );
+                if ( linkedCity != null )
+                {
+                    // The predecessor may already be in the group's city list (e.g. when the new city
+                    // reuses the same INSEE code for a new validity period). Attach the change to the
+                    // existing entry instead of adding the same city a second time.
+                    City existingCity = cityGroup.getCityList( ).stream( )
+                            .filter( c -> StringUtils.equals( c.getCode( ), linkedChange.getCode( ) )
+                                    && c.getDateValidityStart( ).compareTo( linkedChange.getDateValidityStart( ) ) == 0 )
+                            .findFirst( ).orElse( null );
+                    if ( existingCity != null )
+                    {
+                        existingCity.setCityChanges( linkedChange );
+                    }
+                    else
+                    {
+                        linkedCity.setCityChanges( linkedChange );
+                        cityGroup.getCityList( ).add( linkedCity );
+                    }
+                }
+                else
+                {
+                    cityGroup.getNewCities( ).add( linkedChange );
+                }
+                if ( StringUtils.equals( linkedChange.getStatus( ), GeocodesChangesStatusEnum.PENDING.toString( ) ) )
+                {
+                    cityGroup.setPendingChanges( cityGroup.getPendingChanges( ) + 1 );
+                }
+            }
+
             cityGroupList.add( cityGroup );
         });
 
@@ -178,6 +229,8 @@ public class ChangesJspBean extends AbstractManageGeoCodesJspBean <String, CityG
         Date date = this.extractDate(request.getParameter(PARAMETER_DATE_CHANGES));
         CityChanges cityChanges = CityHome.getCityChangesByCodeAndDate( code, date  );
 
+        //No automatic dateEnd change for old city for now
+        /*
         List<City> cityList = CityHome.getCitiesListByCode( code );
         cityList.sort(Comparator.comparing(City::getDateValidityStart));
         City oldCity = cityList.get( cityList.size() - 1 );
@@ -185,7 +238,7 @@ public class ChangesJspBean extends AbstractManageGeoCodesJspBean <String, CityG
         oldCity.setDateLastUpdate(new Date());
         CityHome.update( oldCity );
         CityHome.addCityChanges( oldCity, this.getUser( ).getEmail( ), GeocodesChangesStatusEnum.APPLIED.toString() );
-
+		*/
         cityChanges.setDateLastUpdate(new Date());
         CityHome.create( cityChanges );
         cityChanges.setAuthor(this.getUser( ).getEmail( ) );
@@ -207,5 +260,20 @@ public class ChangesJspBean extends AbstractManageGeoCodesJspBean <String, CityG
         CityHome.updateChanges(cityChanges);
 
         return redirectView( request, VIEW_MANAGE_CHANGES);
+    }
+
+    /**
+     * Returns the configurable set of INSEE city codes that must not appear in the changes list.
+     *
+     * @return the excluded city codes, never null
+     */
+    private Set<String> getExcludedCodes( )
+    {
+        final String strExcludedCodes = AppPropertiesService.getProperty( PROPERTY_EXCLUDED_CODES, DEFAULT_EXCLUDED_CODES );
+
+        return Arrays.stream( StringUtils.defaultString( strExcludedCodes ).split( "," ) )
+                .map( String::trim )
+                .filter( StringUtils::isNotEmpty )
+                .collect( Collectors.toSet( ) );
     }
 }

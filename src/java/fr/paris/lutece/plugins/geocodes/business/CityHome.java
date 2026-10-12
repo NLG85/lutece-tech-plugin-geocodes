@@ -91,6 +91,18 @@ public final class CityHome
         return city;
     }
 
+    public static City addCityChanges(City city, String autor, String applied, String linkedCode)
+    {
+        _dao.addCityChanges( city, autor, applied, linkedCode, _plugin );
+
+        return city;
+    }
+
+    public static List<CityChanges> getChangesListByLinkedCode( String linkedCode )
+    {
+        return _dao.selectCityChangesListByLinkedCode( linkedCode, _plugin );
+    }
+
     public static List<String> getAllCitiesWithChanges( final String cityLabel, final String cityCode, final String placeCode, final boolean approximateSearch, final String status)
     {
         return _dao.searchCitiesChanges( _plugin, cityLabel, cityCode, placeCode, approximateSearch, status );

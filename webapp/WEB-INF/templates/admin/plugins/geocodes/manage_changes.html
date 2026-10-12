@@ -37,6 +37,9 @@
                                 <#list city_group.cityList as city >
                                     ${city.value!''} (${city.dateValidityStart!''}) <br />
                                 </#list>
+                                <#list city_group.newCities as cityChanges >
+                                    ${cityChanges.value!''} (${cityChanges.dateValidityStart!''}) <br />
+                                </#list>
                             </@td>
                             <@td>
                                 <@offcanvas id="changes-${city_group.code!}" title="<i class='ti ti-history fs-2'></i> ${offcanvaTitle}" btnTitle="" size="auto" bodyClass="p-0" btnIcon="history" btnTitleShow=false badgeContent="${city_group.pendingChanges}">

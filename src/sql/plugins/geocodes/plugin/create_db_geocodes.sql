@@ -61,8 +61,11 @@ CREATE TABLE geocodes_city_changes (
 	   date_update DATE default '1943-01-01',
 	   author varchar(255) default '' NOT NULL,
 	   status varchar(50) DEFAULT '' NOT NULL,
+	   linked_code varchar(10) DEFAULT NULL,
 	   PRIMARY KEY (code, date_validity_start)
 );
+
+CREATE INDEX IDX_CITY_CHANGES_LINKED_CODE on geocodes_city_changes ( linked_code ASC );
 
 DROP TABLE IF EXISTS geocodes_country_changes;
 CREATE TABLE geocodes_country_changes (

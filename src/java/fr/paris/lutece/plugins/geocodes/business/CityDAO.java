@@ -66,16 +66,26 @@ public final class CityDAO implements ICityDAO
     private static final String SQL_QUERY_UPDATE = "UPDATE geocodes_city SET code_country = ?, code = ?, value = ?, code_zone = ?, date_validity_start = ?, date_validity_end = ?, value_min = ?, value_min_complete = ?, date_last_update = ?, deprecated = ? WHERE id_city = ?";
     private static final String SQL_QUERY_SELECTALL = "SELECT id_city, code_country, code, value, code_zone, date_validity_start, date_validity_end, value_min, value_min_complete, date_last_update, deprecated FROM geocodes_city";
     private static final String SQL_QUERY_SELECTALL_ID = "SELECT id_city FROM geocodes_city";
-    private static final String SQL_QUERY_SELECTALL_CITIES_WITH_CODE = "SELECT result.code FROM ( SELECT changes.code, row_number() over (partition by changes.code order by changes.code) as row FROM geocodes_city_changes AS changes WHERE ${status} AND (${cityLabel} OR ${cityLabelMin} OR ${cityLabelMinComplete}) AND ${cityCode} AND ${placeCode} ORDER BY changes.date_update DESC) AS result WHERE result.row = 1";
+    // A group is keyed by a city code. It must remain visible as long as ANY matching change is
+    // still attached to it: either a "primary" change carried directly on that code (linked_code IS NULL),
+    // or a change that targets a linked city (e.g. a predecessor closure whose linked_code points to this code).
+    // Without the second branch, applying the new-city change of a group would drop the whole group from the
+    // list and make its still-pending linked changes (e.g. the predecessor end-date modification) unreachable.
+    private static final String SQL_QUERY_SELECTALL_CITIES_WITH_CODE = "SELECT result.code FROM ( "
+            + "SELECT changes.code AS code FROM geocodes_city_changes AS changes WHERE changes.linked_code IS NULL AND ${status} AND (${cityLabel} OR ${cityLabelMin} OR ${cityLabelMinComplete}) AND ${cityCode} AND ${placeCode} "
+            + "UNION "
+            + "SELECT changes.linked_code AS code FROM geocodes_city_changes AS changes WHERE changes.linked_code IS NOT NULL AND ${status} AND (${cityLabel} OR ${cityLabelMin} OR ${cityLabelMinComplete}) AND ${cityCode} AND ${placeCode} "
+            + ") AS result ORDER BY result.code";
     private static final String SQL_QUERY_SEARCH_ID = "SELECT city.id_city FROM geocodes_city AS city WHERE (${cityLabel} OR ${cityLabelMin} OR ${cityLabelMinComplete}) AND ${cityCode} AND ${placeCode}";
     private static final String SQL_QUERY_SELECTALL_BY_IDS = "SELECT id_city, code_country, code, value, code_zone, date_validity_start, date_validity_end, value_min, value_min_complete, date_last_update, deprecated FROM geocodes_city WHERE id_city IN (  ";
     private static final String SQL_QUERY_SELECTALL_BY_ONE_CODE = "SELECT id_city, code_country, code, value, code_zone, date_validity_start, date_validity_end, value_min, value_min_complete, date_last_update, deprecated FROM geocodes_city WHERE code = ? AND deprecated = ? ORDER BY date_validity_start";
     private static final String SQL_QUERY_SELECTALL_BY_LAST_DATE = "SELECT id_city, code_country, code, value, code_zone, date_validity_start, date_validity_end, value_min, value_min_complete, date_last_update, deprecated FROM geocodes_city order by date_last_update, code";
-	private static final String SQL_QUERY_INSERT_HISTORY = "INSERT INTO geocodes_city_changes (code_country, code, value, code_zone, date_validity_start, date_validity_end, value_min, value_min_complete, deprecated, date_update, author, status ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )";
-	private static final String SQL_QUERY_SELECT_HISTORY_BY_CODE_AND_DATE = "SELECT * FROM geocodes_city_changes WHERE code = ? AND date_validity_start = ? ORDER BY date_update DESC";
+	private static final String SQL_QUERY_INSERT_HISTORY = "INSERT INTO geocodes_city_changes (code_country, code, value, code_zone, date_validity_start, date_validity_end, value_min, value_min_complete, deprecated, date_update, author, status, linked_code ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )";
+	private static final String SQL_QUERY_SELECT_HISTORY_BY_CODE_AND_DATE = "SELECT code_country, code, code_zone, value, date_validity_start, date_validity_end, value_min, value_min_complete, deprecated, date_update, author, status, linked_code FROM geocodes_city_changes WHERE code = ? AND date_validity_start = ? ORDER BY date_update DESC";
 	private static final String SQL_QUERY_SELECT_CITY_BY_CODE_AND_DATE = "SELECT id_city, code_country, code, value, code_zone, date_validity_start, date_validity_end, value_min, value_min_complete, deprecated, date_last_update FROM geocodes_city WHERE code = ? AND date_validity_start = ? AND deprecated = ? ORDER BY date_last_update DESC";
-	private static final String SQL_QUERY_SELECT_HISTORY_BY_CODE = "SELECT * FROM geocodes_city_changes WHERE code = ? ORDER BY date_validity_start";
-	private static final String SQL_QUERY_UPDATE_HISTORY = "UPDATE geocodes_city_changes SET code_country = ?, code = ?, value = ?, code_zone = ?, date_validity_start = ?, date_validity_end = ?, value_min = ?, value_min_complete = ?, date_update = ?, deprecated = ?, author = ?, status = ? WHERE code = ? AND date_validity_start = ?";
+	private static final String SQL_QUERY_SELECT_HISTORY_BY_CODE = "SELECT code_country, code, code_zone, value, date_validity_start, date_validity_end, value_min, value_min_complete, deprecated, date_update, author, status, linked_code FROM geocodes_city_changes WHERE code = ? ORDER BY date_validity_start";
+	private static final String SQL_QUERY_SELECT_HISTORY_BY_LINKED_CODE = "SELECT code_country, code, code_zone, value, date_validity_start, date_validity_end, value_min, value_min_complete, deprecated, date_update, author, status, linked_code FROM geocodes_city_changes WHERE linked_code = ? ORDER BY date_validity_start";
+	private static final String SQL_QUERY_UPDATE_HISTORY = "UPDATE geocodes_city_changes SET code_country = ?, code = ?, value = ?, code_zone = ?, date_validity_start = ?, date_validity_end = ?, value_min = ?, value_min_complete = ?, date_update = ?, deprecated = ?, author = ?, status = ?, linked_code = ? WHERE code = ? AND date_validity_start = ?";
 	private static final String SQL_QUERY_VERIFY_CHANGE_EXISTENCE = "SELECT code_country FROM geocodes_city_changes WHERE code = ? AND date_validity_start = ?";
 
 	/**
@@ -113,6 +123,12 @@ public final class CityDAO implements ICityDAO
     @Override
     public void addCityChanges(City city, String author, String status, Plugin plugin )
     {
+        addCityChanges( city, author, status, null, plugin );
+    }
+
+    @Override
+    public void addCityChanges(City city, String author, String status, String linkedCode, Plugin plugin )
+    {
         try( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT_HISTORY, Statement.RETURN_GENERATED_KEYS, plugin ) )
         {
             int nIndex = 1;
@@ -127,7 +143,8 @@ public final class CityDAO implements ICityDAO
             daoUtil.setBoolean( nIndex++, city.isDeprecated( ) );
 			daoUtil.setDate( nIndex++, new java.sql.Date( city.getDateLastUpdate( ).getTime( ) ) );
 			daoUtil.setString( nIndex++ , author );
-			daoUtil.setString( nIndex, status);
+			daoUtil.setString( nIndex++, status);
+			daoUtil.setString( nIndex, linkedCode );
 
             daoUtil.executeUpdate( );
         }
@@ -201,7 +218,8 @@ public final class CityDAO implements ICityDAO
 				cityChanges.setDeprecated( daoUtil.getBoolean( nIndex++ ) );
 				cityChanges.setDateLastUpdate( daoUtil.getDate( nIndex++ ) );
 				cityChanges.setAuthor( daoUtil.getString( nIndex++ ) );
-				cityChanges.setStatus( daoUtil.getString( nIndex ) );
+				cityChanges.setStatus( daoUtil.getString( nIndex++ ) );
+				cityChanges.setLinkedCode( daoUtil.getString( nIndex ) );
 
 				return cityChanges;
 			}
@@ -239,7 +257,45 @@ public final class CityDAO implements ICityDAO
 				cityChanges.setDeprecated( daoUtil.getBoolean( nIndex++ ) );
 				cityChanges.setDateLastUpdate( daoUtil.getDate( nIndex++ ) );
 				cityChanges.setAuthor( daoUtil.getString( nIndex++ ) );
-				cityChanges.setStatus( daoUtil.getString( nIndex ) );
+				cityChanges.setStatus( daoUtil.getString( nIndex++ ) );
+				cityChanges.setLinkedCode( daoUtil.getString( nIndex ) );
+				cityList.add( cityChanges );
+			}
+			return cityList;
+		}
+	}
+
+	/**
+	 * {@inheritDoc }
+	 */
+	@Override
+	public List<CityChanges> selectCityChangesListByLinkedCode( String linkedCode, Plugin plugin )
+	{
+		List<CityChanges> cityList = new ArrayList<>(  );
+		try( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_SELECT_HISTORY_BY_LINKED_CODE, plugin ) )
+		{
+			daoUtil.setString( 1 , linkedCode );
+
+			daoUtil.executeQuery(  );
+
+			while ( daoUtil.next(  ) )
+			{
+				CityChanges cityChanges = new CityChanges(  );
+				int nIndex = 1;
+
+				cityChanges.setCodeCountry( daoUtil.getString( nIndex++ ) );
+				cityChanges.setCode( daoUtil.getString( nIndex++ ) );
+				cityChanges.setCodeZone( daoUtil.getString( nIndex++ ) );
+				cityChanges.setValue( daoUtil.getString( nIndex++ ) );
+				cityChanges.setDateValidityStart( daoUtil.getDate( nIndex++ ) );
+				cityChanges.setDateValidityEnd( daoUtil.getDate( nIndex++ ) );
+				cityChanges.setValueMin( daoUtil.getString( nIndex++ ) );
+				cityChanges.setValueMinComplete( daoUtil.getString( nIndex++ ) );
+				cityChanges.setDeprecated( daoUtil.getBoolean( nIndex++ ) );
+				cityChanges.setDateLastUpdate( daoUtil.getDate( nIndex++ ) );
+				cityChanges.setAuthor( daoUtil.getString( nIndex++ ) );
+				cityChanges.setStatus( daoUtil.getString( nIndex++ ) );
+				cityChanges.setLinkedCode( daoUtil.getString( nIndex ) );
 				cityList.add( cityChanges );
 			}
 			return cityList;
@@ -268,6 +324,7 @@ public final class CityDAO implements ICityDAO
 			daoUtil.setBoolean( nIndex++, cityChanges.isDeprecated( ) );
 			daoUtil.setString( nIndex++, cityChanges.getAuthor());
 			daoUtil.setString( nIndex++, cityChanges.getStatus());
+			daoUtil.setString( nIndex++ , cityChanges.getLinkedCode( ) );
 			daoUtil.setString( nIndex++ , cityChanges.getCode( ) );
 			daoUtil.setDate( nIndex, new java.sql.Date( cityChanges.getDateValidityStart( ).getTime( ) ) );
 

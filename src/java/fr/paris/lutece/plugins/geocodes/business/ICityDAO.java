@@ -61,6 +61,24 @@ public interface ICityDAO
     void addCityChanges(City city, String author, String applied, Plugin plugin );
 
     /**
+     * Insert a new record in the history table, with an optional linked code referencing
+     * another city change this proposal belongs to (used to group related proposals on the
+     * same admin page).
+     * @param city instance of the City object to insert
+     * @param plugin the Plugin
+     * @param linkedCode code of the city this change should be grouped with (may be null)
+     */
+    void addCityChanges(City city, String author, String applied, String linkedCode, Plugin plugin );
+
+    /**
+     * Load the data of all the change rows linked to the given code.
+     * @param linkedCode the linked city code
+     * @param plugin the Plugin
+     * @return the list of CityChanges whose linked_code matches the given code
+     */
+    List<CityChanges> selectCityChangesListByLinkedCode( String linkedCode, Plugin plugin );
+
+    /**
      * Load the data of all the city objects and returns them as a list
      * @param plugin the Plugin
      * @return The list which contains the data of all the cities that have changes

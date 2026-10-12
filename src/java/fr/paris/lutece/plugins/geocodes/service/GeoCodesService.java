@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 
 import fr.paris.lutece.plugins.geocodes.business.City;
+import fr.paris.lutece.plugins.geocodes.business.CityChanges;
 import fr.paris.lutece.plugins.geocodes.business.CityHome;
 import fr.paris.lutece.plugins.geocodes.business.CityMapper;
 import fr.paris.lutece.plugins.geocodes.business.Country;
@@ -302,23 +303,58 @@ public class GeoCodesService
 	}
 
 	/**
+	 * add a city change with a linked code so that this proposal is grouped with the
+	 * change for the given linkedCode on the admin page.
+	 */
+	public static void addCityChanges(City cityUpdate, String author, String status, String linkedCode )
+	{
+		CityHome.addCityChanges(cityUpdate, author, status, linkedCode);
+	}
+
+	/**
 	 * update the city changes informations
 	 *
 	 * @param cityUpdate : the city to update
 	 */
 	public static void updateCityChanges(City cityUpdate, String author, String status )
 	{
-		CityHome.updateChanges(CityMapper.cityIntoCityChanges( cityUpdate, author, status));
+		CityChanges changes = CityMapper.cityIntoCityChanges( cityUpdate, author, status );
+		// Preserve any existing linked_code so subsequent updates don't sever an existing grouping.
+		CityChanges existing = CityHome.getCityChangesByCodeAndDate( cityUpdate.getCode( ), cityUpdate.getDateValidityStart( ) );
+		if ( existing != null )
+		{
+			changes.setLinkedCode( existing.getLinkedCode( ) );
+		}
+		CityHome.updateChanges( changes );
 	}
-	
+
+	/**
+	 * update the city changes informations with a linked code so that this proposal is
+	 * grouped with the change for the given linkedCode on the admin page.
+	 */
+	public static void updateCityChanges(City cityUpdate, String author, String status, String linkedCode )
+	{
+		CityChanges changes = CityMapper.cityIntoCityChanges( cityUpdate, author, status );
+		changes.setLinkedCode( linkedCode );
+		CityHome.updateChanges( changes );
+	}
+
 	/**
 	 * create the new city change
-	 * 
+	 *
 	 * @param cityNew : the city to create
 	 */
 	public static void createCity( City cityNew, String author, String applied )
 	{
 		CityHome.addCityChanges(cityNew, author, applied);
+	}
+
+	/**
+	 * create a new city change with a linked code.
+	 */
+	public static void createCity( City cityNew, String author, String applied, String linkedCode )
+	{
+		CityHome.addCityChanges(cityNew, author, applied, linkedCode);
 	}
 	
 	public static Date checkDateValidityStart( Date dateCheck )
@@ -335,6 +371,15 @@ public class GeoCodesService
 	public static boolean checkChangesExistence( City city )
 	{
 		return CityHome.getChangesExistence( city );
+	}
+
+	/**
+	 * Return the change record currently stored for the given (code, dateValidityStart),
+	 * or null if no proposal exists yet.
+	 */
+	public static CityChanges getCityChanges( String code, Date dateValidityStart )
+	{
+		return CityHome.getCityChangesByCodeAndDate( code, dateValidityStart );
 	}
 	
 	public static boolean checkDateFormat( String strDateCity )
