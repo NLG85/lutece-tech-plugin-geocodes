@@ -54,37 +54,6 @@ public interface ICountryDAO
     Country insert( Country country, Plugin plugin );
 
     /**
-     * Insert a new record in the history table.
-     * @param country instance of the Country object to insert
-     * @param plugin the Plugin
-     */
-    void addCountryChanges(Country country, String author, Date dateUpdate, String applied, Plugin plugin );
-
-    /**
-     * Load the data of all the city objects and returns them as a list
-     * @param idCity The identifier of the City's History to get
-     * @param plugin the Plugin
-     * @return The list which contains the data of all the city objects
-     */
-    List<CountryChanges> selectCountryChangesListByCountryId(int idCity, Plugin plugin );
-
-    /**
-     * Load the data of the city object and returns it
-     * @param idHistory The identifier of the CountryHistory to save
-     * @param plugin the Plugin
-     * @return The list which contains the data of all the city objects
-     */
-    CountryChanges selectCountryChanges(int idHistory, Plugin plugin);
-
-    /**
-     * Load the data of the city object and returns it
-     * @param cityHistory The CountryHistory to update
-     * @param plugin the Plugin
-     * @return The list which contains the data of all the city objects
-     */
-    CountryChanges storeChanges(CountryChanges cityHistory, Plugin plugin);
-
-    /**
      * Update the record in the table
      * @param country the reference of the Country
      * @param plugin the Plugin
@@ -168,4 +137,21 @@ public interface ICountryDAO
      * @return The instance of the country
      */
 	Optional<Country> loadByCode(String strCode, boolean bAttached, Plugin plugin);
+
+    /**
+     * Load all the versions of a country code
+     * @param strCode the country code
+     * @param plugin the Plugin
+     * @return the list of the countries, ordered by date of validity start
+     */
+    List<Country> selectCountriesListByCode( String strCode, Plugin plugin );
+
+    /**
+     * Load the version of a country starting at a date
+     * @param strCode the country code
+     * @param date the date of validity start
+     * @param plugin the Plugin
+     * @return the country, null if none
+     */
+    Country selectCountryByCodeAndDate( String strCode, Date date, Plugin plugin );
 }

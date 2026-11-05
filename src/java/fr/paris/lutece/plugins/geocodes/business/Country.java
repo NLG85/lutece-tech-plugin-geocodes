@@ -67,9 +67,11 @@ public class Country implements Serializable
 
     protected String _strValueMinComplete;
 
-    private List<CountryChanges> listChanges;
+    private CountryChanges countryChanges;
 
     private int pendingChanges;
+
+    private List<CountryChanges> listHistory;
 
     /**
      * Returns the Id
@@ -204,14 +206,14 @@ public class Country implements Serializable
         this._strValueMinComplete = _strValueMinComplete;
     }
 
-    public List<CountryChanges> getListChanges()
+    public CountryChanges getCountryChanges()
     {
-        return listChanges;
+        return countryChanges;
     }
 
-    public void setListChanges(List<CountryChanges> listChanges)
+    public void setCountryChanges(CountryChanges countryChanges)
     {
-        this.listChanges = listChanges;
+        this.countryChanges = countryChanges;
     }
 
     public int getPendingChanges()
@@ -222,6 +224,16 @@ public class Country implements Serializable
     public void setPendingChanges(int pendingChanges)
     {
         this.pendingChanges = pendingChanges;
+    }
+
+    public List<CountryChanges> getListHistory()
+    {
+        return listHistory;
+    }
+
+    public void setListHistory(List<CountryChanges> listHistory)
+    {
+        this.listHistory = listHistory;
     }
     
 }

@@ -5,6 +5,7 @@
        xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd" >
 
     <bean id="geocodes.countryDAO" class="fr.paris.lutece.plugins.geocodes.business.CountryDAO" />
+    <bean id="geocodes.countryChangesDAO" class="fr.paris.lutece.plugins.geocodes.business.CountryChangesDAO" />
     <bean id="geocodes.countryRest" class="fr.paris.lutece.plugins.geocodes.rs.CountryRest" />
     <bean id="geocodes.cityDAO" class="fr.paris.lutece.plugins.geocodes.business.CityDAO" />
     <bean id="geocodes.cityRest" class="fr.paris.lutece.plugins.geocodes.rs.CityRest" />

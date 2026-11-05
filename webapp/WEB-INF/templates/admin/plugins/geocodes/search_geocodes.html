@@ -15,7 +15,7 @@
                 <th>#i18n{geocodes.search.country.label}</th>
                 <th>#i18n{geocodes.search.country.code}</th>
             </#if>
-            <#if page=="ManageChanges">
+            <#if page=="ManageChanges" || page=="ManageCountryChanges">
                 <th>#i18n{geocodes.search.change.status}</th>
             </#if>
             <th></th>
@@ -41,7 +41,7 @@
                     <input class="form-control search-field" type="text" name="insee_country" placeholder="#i18n{geocodes.search.country.code}" value="${insee_country!''}" />
                 </td>
             </#if>
-            <#if page=="ManageChanges">
+            <#if page=="ManageChanges" || page=="ManageCountryChanges">
                 <td>
                     <@select id='status_search' name='status_search'>
                         <#if status_list?? && status_list?has_content>

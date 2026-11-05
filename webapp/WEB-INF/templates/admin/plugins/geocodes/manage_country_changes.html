@@ -1,0 +1,202 @@
+<#include "managegeocodes_tabs.html"/>
+<#include "refuse_changes_form.html"/>
+<#macro yesNo value>
+    <#if value>#i18n{geocodes.manage_countries.boolean.true}<#else>#i18n{geocodes.manage_countries.boolean.false}</#if>
+</#macro>
+<#macro changesStatus status>
+    <#switch status>
+        <#case "APPLIED">
+            <@tag color="success">#i18n{geocodes.manage_cities.columnApplied.applied}</@tag><#break>
+        <#case "PENDING">
+            <@tag color="warning">#i18n{geocodes.manage_cities.columnApplied.pending}</@tag><#break>
+        <#case "REFUSED">
+            <@tag color="danger">#i18n{geocodes.manage_cities.columnApplied.refused}</@tag><#break>
+        <#default>
+            ${status!''}<#break>
+    </#switch>
+</#macro>
+<#macro changesHeader>
+    <@tr>
+        <@th>#i18n{geocodes.manage_countries.columnCode}</@th>
+        <@th>#i18n{geocodes.manage_countries.columnValue}</@th>
+        <@th>#i18n{geocodes.manage_countries.columnValueMinComplete}</@th>
+        <@th>#i18n{geocodes.manage_countries.columnAttached}</@th>
+        <@th>#i18n{geocodes.manage_countries.columnDateValidityStart}</@th>
+        <@th>#i18n{geocodes.manage_countries.columnDateValidityEnd}</@th>
+        <@th>#i18n{geocodes.manage_countries.columnDeprecated}</@th>
+        <@th>#i18n{geocodes.manage_cities.columnDateLastUpdate}</@th>
+        <@th>#i18n{geocodes.manage_cities.columnAuthor}</@th>
+        <@th>#i18n{geocodes.manage_cities.columnStatus}</@th>
+        <@th>#i18n{portal.util.labelActions}</@th>
+    </@tr>
+</#macro>
+<@pageContainer>
+    <@pageColumn>
+        <@pageHeader title='#i18n{geocodes.manage_country_changes.title}'>
+        </@pageHeader>
+        <@messages infos=infos />
+        <@messages errors=errors />
+        <@tabs>
+            <@tabsList2 tab="countryChanges" />
+            <@tabContent>
+                <#assign page >ManageCountryChanges</#assign>
+                <#include "search_geocodes.html"/>
+                <@table id='country-table' headBody=true>
+                    <@tr>
+                        <@th params='onclick="sortTable(0, \'country-table\')"'>#i18n{geocodes.manage_countries.columnCode}</@th>
+                        <@th params='onclick="sortTable(1, \'country-table\')"'>#i18n{geocodes.manage_countries.columnValue}</@th>
+                        <@th>#i18n{portal.util.labelActions}</@th>
+                    </@tr>
+                    <@tableHeadBodySeparator />
+                    <@paginationAdmin paginator=paginator combo=1 />
+                    <#list country_group_list as country_group >
+                    <#assign offcanvaTitle >
+                        ${country_group.code!''}
+                        <#list country_group.countryList as country >
+                            ; ${country.value!''}
+                        </#list>
+                    </#assign>
+                        <@tr>
+                            <@td>
+                                ${country_group.code!''}
+                            </@td>
+                            <@td>
+                                <#list country_group.countryList as country >
+                                    ${country.value!''} (${country.dateValidityStart!''}) <br />
+                                </#list>
+                                <#list country_group.newCountries as countryChanges >
+                                    ${countryChanges.value!''} (${countryChanges.dateValidityStart!''}) <br />
+                                </#list>
+                            </@td>
+                            <@td>
+                                <@offcanvas id="country-changes-${country_group.code!}" title="<i class='ti ti-history fs-2'></i> ${offcanvaTitle}" btnTitle="" size="auto" bodyClass="p-0" btnIcon="history" btnTitleShow=false badgeContent="${country_group.pendingChanges}">
+                                    <#list country_group.countryList as country >
+                                        <#if country.countryChanges?has_content >
+                                            <h2><span>#i18n{geocodes.manage_country_changes.modification.country}</span></h2>
+                                        </#if>
+                                        <@table headBody=true>
+                                            <@changesHeader />
+                                            <@tableHeadBodySeparator />
+                                            <@tr>
+                                                <@th>${country.code!''}</@th>
+                                                <@th>${country.value!''}</@th>
+                                                <@th>${country.valueMinComplete!''}</@th>
+                                                <@th><@yesNo value=country.attached /></@th>
+                                                <@th>${country.dateValidityStart!''}</@th>
+                                                <@th>${country.dateValidityEnd!''}</@th>
+                                                <@th><@yesNo value=country.deprecated /></@th>
+                                                <@th>-</@th>
+                                                <@th>-</@th>
+                                                <@th>-</@th>
+                                                <@th>-</@th>
+                                            </@tr>
+                                            <@tableHeadBodySeparator />
+                                            <#if country.countryChanges?has_content >
+                                                <#assign changes = country.countryChanges >
+                                                <@tr>
+                                                    <@td>
+                                                        <#if changes.code! == country.code!>
+                                                            ${changes.code!''}
+                                                        <#else>
+                                                            <@tag color="warning">${changes.code!''}</@tag>
+                                                        </#if>
+                                                    </@td>
+                                                    <@td>
+                                                        <#if changes.value! == country.value!>
+                                                            ${changes.value!''}
+                                                        <#else>
+                                                            <@tag color="warning">${changes.value!''}</@tag>
+                                                        </#if>
+                                                    </@td>
+                                                    <@td>
+                                                        <#if changes.valueMinComplete! == country.valueMinComplete!>
+                                                            ${changes.valueMinComplete!''}
+                                                        <#else>
+                                                            <@tag color="warning">${changes.valueMinComplete!''}</@tag>
+                                                        </#if>
+                                                    </@td>
+                                                    <@td>
+                                                        <#if changes.attached == country.attached>
+                                                            <@yesNo value=changes.attached />
+                                                        <#else>
+                                                            <@tag color="warning"><@yesNo value=changes.attached /></@tag>
+                                                        </#if>
+                                                    </@td>
+                                                    <@td>
+                                                        <#if changes.dateValidityStart == country.dateValidityStart>
+                                                            ${changes.dateValidityStart!''}
+                                                        <#else>
+                                                            <@tag color="warning">${changes.dateValidityStart!''}</@tag>
+                                                        </#if>
+                                                    </@td>
+                                                    <@td>
+                                                        <#if changes.dateValidityEnd == country.dateValidityEnd>
+                                                            ${changes.dateValidityEnd!''}
+                                                        <#else>
+                                                            <@tag color="warning">${changes.dateValidityEnd!''}</@tag>
+                                                        </#if>
+                                                    </@td>
+                                                    <@td>
+                                                        <#if changes.deprecated == country.deprecated>
+                                                            <@yesNo value=changes.deprecated />
+                                                        <#else>
+                                                            <@tag color="warning"><@yesNo value=changes.deprecated /></@tag>
+                                                        </#if>
+                                                    </@td>
+                                                    <@td>${changes.dateLastUpdate!''}</@td>
+                                                    <@td>${changes.author!''}</@td>
+                                                    <@td><@changesStatus status=changes.status /><@changesComment changes=changes /></@td>
+                                                    <@td>
+                                                        <#if changes.status == "PENDING" >
+                                                            <@aButton href='jsp/admin/plugins/geocodes/ManageCountryChanges.jsp?action=applyCountryChanges&codeChanges=${changes.code}&dateChanges=${changes.dateValidityStart}' title='#i18n{geocodes.manage_cities.apply}' buttonIcon='check' hideTitle=['all'] />
+                                                            <@refuseButton changes=changes />
+                                                        </#if>
+                                                    </@td>
+                                                </@tr>
+                                                <#if changes.status == "PENDING" >
+                                                <@refuseRow changes=changes jsp='jsp/admin/plugins/geocodes/ManageCountryChanges.jsp' action='denyCountryChanges' colspan=11 />
+                                                        </#if>
+                                            </#if>
+                                        </@table>
+                                        <br/>
+                                        <br/>
+                                    </#list>
+                                    <h2><span>#i18n{geocodes.manage_country_changes.new.country}</span></h2>
+                                    <@table headBody=true>
+                                        <@changesHeader />
+                                        <@tableHeadBodySeparator />
+                                        <#list country_group.newCountries as countryChanges >
+                                            <@tr>
+                                                <@td>${countryChanges.code!''}</@td>
+                                                <@td>${countryChanges.value!''}</@td>
+                                                <@td>${countryChanges.valueMinComplete!''}</@td>
+                                                <@td><@yesNo value=countryChanges.attached /></@td>
+                                                <@td>${countryChanges.dateValidityStart!''}</@td>
+                                                <@td>${countryChanges.dateValidityEnd!''}</@td>
+                                                <@td><@yesNo value=countryChanges.deprecated /></@td>
+                                                <@td>${countryChanges.dateLastUpdate!''}</@td>
+                                                <@td>${countryChanges.author!''}</@td>
+                                                <@td><@changesStatus status=countryChanges.status /><@changesComment changes=countryChanges /></@td>
+                                                <@td>
+                                                    <#if countryChanges.status == "PENDING" >
+                                                        <@aButton href='jsp/admin/plugins/geocodes/ManageCountryChanges.jsp?action=applyNewCountry&codeChanges=${countryChanges.code}&dateChanges=${countryChanges.dateValidityStart}' title='#i18n{geocodes.manage_cities.apply}' buttonIcon='check' hideTitle=['all'] />
+                                                        <@refuseButton changes=countryChanges />
+                                                    </#if>
+                                                </@td>
+                                            </@tr>
+                                            <#if countryChanges.status == "PENDING" >
+                                            <@refuseRow changes=countryChanges jsp='jsp/admin/plugins/geocodes/ManageCountryChanges.jsp' action='denyNewCountry' colspan=11 />
+                                                    </#if>
+                                        </#list>
+                                    </@table>
+                                </@offcanvas>
+                            </@td>
+                        </@tr>
+                    </#list>
+                </@table>
+            </@tabContent>
+        </@tabs>
+        <@paginationAdmin paginator=paginator />
+    </@pageColumn>
+</@pageContainer>
+<script src="./js/admin/plugins/identitystore/table.js"></script>

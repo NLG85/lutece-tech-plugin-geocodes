@@ -69,10 +69,9 @@ CREATE INDEX IDX_CITY_CHANGES_LINKED_CODE on geocodes_city_changes ( linked_code
 
 DROP TABLE IF EXISTS geocodes_country_changes;
 CREATE TABLE geocodes_country_changes (
-    id_country_history int AUTO_INCREMENT,
-    id_country int DEFAULT 0,
     code varchar(10) default '' NOT NULL,
     value varchar(255) default '' NOT NULL,
+    value_min_complete varchar(255) default '' NOT NULL,
     is_attached SMALLINT DEFAULT 0,
     date_validity_start DATE default '1900-01-01',
     date_validity_end DATE default '2999-12-31',
@@ -80,8 +79,28 @@ CREATE TABLE geocodes_country_changes (
     date_update DATE default '1943-01-01',
     author varchar(255) default '' NOT NULL,
     status varchar(50) DEFAULT '' NOT NULL,
-    PRIMARY KEY (id_country_history, id_country)
+    id_country INT DEFAULT NULL,
+    comment varchar(1000) DEFAULT NULL,
+    PRIMARY KEY (code, date_validity_start)
 );
 
-ALTER TABLE geocodes_country_changes
-    ADD CONSTRAINT fk_id_country FOREIGN KEY (id_country) REFERENCES geocodes_country (id_country);
+-- History of every change event on countries (proposal, application, refusal)
+DROP TABLE IF EXISTS geocodes_country_history;
+CREATE TABLE geocodes_country_history (
+    id_history int AUTO_INCREMENT,
+    code varchar(10) default '' NOT NULL,
+    value varchar(255) default '' NOT NULL,
+    value_min_complete varchar(255) default '' NOT NULL,
+    is_attached SMALLINT DEFAULT 0,
+    date_validity_start DATE default '1900-01-01',
+    date_validity_end DATE default '2999-12-31',
+    deprecated SMALLINT DEFAULT 0,
+    date_update TIMESTAMP NULL,
+    author varchar(255) default '' NOT NULL,
+    status varchar(50) DEFAULT '' NOT NULL,
+    id_country INT DEFAULT NULL,
+    comment varchar(1000) DEFAULT NULL,
+    PRIMARY KEY (id_history)
+);
+CREATE INDEX IDX_COUNTRY_HISTORY_ID_COUNTRY on geocodes_country_history ( id_country ASC );
+CREATE INDEX IDX_COUNTRY_HISTORY_CODE_DATE on geocodes_country_history ( code ASC, date_validity_start ASC );

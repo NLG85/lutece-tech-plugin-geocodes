@@ -84,28 +84,14 @@ public final class CountryHome
         return country;
     }
 
-    public static Country addCountryChanges(Country country, Date dateUpdate, String autor, String applied )
+    public static List<Country> getCountriesListByCode( String code )
     {
-        _dao.addCountryChanges( country, autor, dateUpdate, applied, _plugin );
-
-        return country;
+        return _dao.selectCountriesListByCode( code, _plugin );
     }
 
-    public static List<CountryChanges> getListChangesFromCountryId(int id )
+    public static Country getCountryByCodeAndDate( String code, Date date )
     {
-        return _dao.selectCountryChangesListByCountryId( id, _plugin);
-    }
-
-    public static CountryChanges getChangesFromChangesId(int id )
-    {
-        return _dao.selectCountryChanges( id, _plugin );
-    }
-
-    public static CountryChanges updateChanges(CountryChanges history )
-    {
-        _dao.storeChanges( history, _plugin );
-
-        return history;
+        return _dao.selectCountryByCodeAndDate( code, date, _plugin );
     }
 
     /**

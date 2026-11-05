@@ -4,23 +4,13 @@ import java.util.Date;
 
 public class CountryChanges extends Country
 {
-    private int _nIdChanges;
-
     private Date _dateLastUpdate;
 
     private String _strAuthor;
 
     private String _strStatus;
 
-    public int getIdChanges()
-    {
-        return _nIdChanges;
-    }
-
-    public void setIdChanges(int _nIdChanges)
-    {
-        this._nIdChanges = _nIdChanges;
-    }
+    private String _strComment;
 
     public Date getDateLastUpdate() {
         return _dateLastUpdate;
@@ -48,6 +38,16 @@ public class CountryChanges extends Country
     public void setStatus(String _strStatus)
     {
         this._strStatus = _strStatus;
+    }
+
+    public String getComment()
+    {
+        return _strComment;
+    }
+
+    public void setComment(String strComment)
+    {
+        this._strComment = strComment;
     }
 
 }

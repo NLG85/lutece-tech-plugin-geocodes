@@ -44,6 +44,9 @@
                             <@td>
                                 <@offcanvas id="changes-${city_group.code!}" title="<i class='ti ti-history fs-2'></i> ${offcanvaTitle}" btnTitle="" size="auto" bodyClass="p-0" btnIcon="history" btnTitleShow=false badgeContent="${city_group.pendingChanges}">
                                     <#list city_group.cityList as city >
+                                        <#if city.cityChanges?has_content >
+                                            <h2><span>#i18n{geocodes.manage_changes.modification.city}</span></h2>
+                                        </#if>
                                         <@table headBody=true>
                                             <@tr>
                                                 <@th>#i18n{geocodes.manage_cities.columnCodeCountry}</@th>

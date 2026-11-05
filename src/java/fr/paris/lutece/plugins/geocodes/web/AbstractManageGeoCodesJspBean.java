@@ -36,6 +36,13 @@ package fr.paris.lutece.plugins.geocodes.web;
 
 import fr.paris.lutece.plugins.geocodes.business.City;
 import fr.paris.lutece.plugins.geocodes.business.CityChanges;
+import fr.paris.lutece.plugins.geocodes.business.CityHome;
+import fr.paris.lutece.plugins.geocodes.business.Country;
+import fr.paris.lutece.plugins.geocodes.business.CountryChanges;
+import fr.paris.lutece.plugins.geocodes.business.CountryChangesHome;
+import fr.paris.lutece.plugins.geocodes.business.CountryHome;
+import fr.paris.lutece.plugins.geocodes.business.GeocodesChangesStatusEnum;
+import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.util.mvc.admin.MVCAdminJspBean;
 import fr.paris.lutece.portal.web.util.LocalizedPaginator;
@@ -43,6 +50,7 @@ import fr.paris.lutece.util.html.AbstractPaginator;
 import fr.paris.lutece.util.url.UrlItem;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.text.StringEscapeUtils;
 
 import javax.servlet.http.HttpServletRequest;
 import java.text.ParseException;
@@ -65,6 +73,15 @@ public abstract class AbstractManageGeoCodesJspBean <S, T> extends MVCAdminJspBe
     
     // Parameters
     private static final String PARAMETER_PAGE_INDEX = "page_index";
+    protected static final String PARAMETER_CODE_CHANGES = "codeChanges";
+    protected static final String PARAMETER_DATE_CHANGES = "dateChanges";
+    protected static final String PARAMETER_COMMENT = "comment";
+    private static final int COMMENT_MAX_LENGTH = 1000;
+
+    // Errors
+    private static final String ERROR_NO_COUNTRY_RETURNED = "No country returned";
+    private static final String ERROR_NO_COUNTRY_CHANGES_RETURNED = "No country changes returned";
+    private static final String ERROR_NO_CITY_CHANGES_RETURNED = "No city changes returned";
 
     // Infos
     public static final String QUERY_PARAM_INSEE_CITY_LABEL = "insee_city_label";
@@ -276,6 +293,103 @@ public abstract class AbstractManageGeoCodesJspBean <S, T> extends MVCAdminJspBe
         city.setDateLastUpdate( new Date( ) );
 
         return city;
+    }
+
+    /**
+     * Get the country changes targeted by the request parameters codeChanges and dateChanges
+     * @param request the HTTP request
+     * @return the country changes
+     */
+    protected CountryChanges getCountryChanges( HttpServletRequest request )
+    {
+        String code = request.getParameter( PARAMETER_CODE_CHANGES );
+        Date date = this.extractDate( request.getParameter( PARAMETER_DATE_CHANGES ) );
+        CountryChanges countryChanges = ( date == null ) ? null : CountryChangesHome.getCountryChangesByCodeAndDate( code, date );
+
+        if ( countryChanges == null )
+        {
+            throw new AppException( ERROR_NO_COUNTRY_CHANGES_RETURNED );
+        }
+
+        return countryChanges;
+    }
+
+    /**
+     * Apply country changes to the existing country version and mark them as applied
+     * @param countryChanges the country changes
+     */
+    protected void applyCountryChanges( CountryChanges countryChanges )
+    {
+        // A change carrying the country id may modify its start date: find the country by id first
+        Country country = ( countryChanges.getId( ) > 0 )
+                ? CountryHome.findByPrimaryKey( countryChanges.getId( ) ).orElse( null )
+                : CountryHome.getCountryByCodeAndDate( countryChanges.getCode( ), countryChanges.getDateValidityStart( ) );
+
+        if ( country == null )
+        {
+            throw new AppException( ERROR_NO_COUNTRY_RETURNED );
+        }
+
+        CountryHome.update( this.updateCountry( country, countryChanges ) );
+        this.updateCountryChangesStatus( countryChanges, GeocodesChangesStatusEnum.APPLIED );
+    }
+
+    /**
+     * Store the new status of country changes
+     * @param countryChanges the country changes
+     * @param status the new status
+     */
+    protected void updateCountryChangesStatus( CountryChanges countryChanges, GeocodesChangesStatusEnum status )
+    {
+        this.updateCountryChangesStatus( countryChanges, status, null );
+    }
+
+    /**
+     * Refuse the country changes designated by the request, with the comment typed by the user
+     * @param request the request
+     */
+    protected void refuseCountryChanges( HttpServletRequest request )
+    {
+        this.updateCountryChangesStatus( this.getCountryChanges( request ), GeocodesChangesStatusEnum.REFUSED, this.getRefusalComment( request ) );
+    }
+
+    /**
+     * Read the refusal comment typed by the user
+     * @param request the request
+     * @return the comment, or null if empty
+     */
+    private String getRefusalComment( HttpServletRequest request )
+    {
+        // The XSS filter of the request may have encoded the comment as HTML: store the raw text, escaping is done by the templates
+        return StringUtils.left( StringUtils.trimToNull( StringEscapeUtils.unescapeHtml4( request.getParameter( PARAMETER_COMMENT ) ) ), COMMENT_MAX_LENGTH );
+    }
+
+    /**
+     * Store the new status of country changes with a comment
+     * @param countryChanges the country changes
+     * @param status the new status
+     * @param strComment the comment, may be null
+     */
+    protected void updateCountryChangesStatus( CountryChanges countryChanges, GeocodesChangesStatusEnum status, String strComment )
+    {
+        countryChanges.setComment( strComment );
+        countryChanges.setDateLastUpdate( new Date( ) );
+        countryChanges.setAuthor( this.getUser( ).getEmail( ) );
+        countryChanges.setStatus( status.toString( ) );
+        CountryChangesHome.updateChanges( countryChanges );
+    }
+
+    protected Country updateCountry(Country country, CountryChanges changes)
+    {
+        country.setCode( changes.getCode() );
+        country.setValue( changes.getValue() );
+        country.setValueMinComplete( changes.getValueMinComplete() );
+        country.setAttached( changes.isAttached() );
+        country.setDateValidityStart( changes.getDateValidityStart() );
+        country.setDateValidityEnd( changes.getDateValidityEnd() );
+        country.setDeprecated( changes.isDeprecated() );
+
+        return country;
     }
 
     protected Date extractDate(String dateString)
