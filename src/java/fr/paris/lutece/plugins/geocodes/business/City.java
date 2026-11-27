@@ -41,6 +41,7 @@ import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.Size;
 import java.io.Serializable;
 import java.util.Date;
+import java.util.List;
 
 /**
  * This is the business class for the object City
@@ -92,6 +93,8 @@ public class City implements Serializable
     private CityChanges cityChanges;
 
     private int pendingChanges;
+
+    private List<CityChanges> listHistory;
 
     /**
      * Returns the Id
@@ -333,5 +336,15 @@ public class City implements Serializable
     public void setPendingChanges(int pendingChanges)
     {
         this.pendingChanges = pendingChanges;
+    }
+
+    public List<CityChanges> getListHistory()
+    {
+        return listHistory;
+    }
+
+    public void setListHistory(List<CityChanges> listHistory)
+    {
+        this.listHistory = listHistory;
     }
 }

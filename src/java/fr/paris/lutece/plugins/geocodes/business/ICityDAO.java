@@ -240,5 +240,20 @@ public interface ICityDAO
 
     boolean getChangesExistence( City city, Plugin plugin );
 
+    /**
+     * Log a change event (proposal, application or refusal) in the history of a city
+     * @param cityChanges the city changes to log
+     * @param plugin the Plugin
+     */
+    void insertCityHistory( CityChanges cityChanges, Plugin plugin );
+
+    /**
+     * Load the history of a city version, most recent first
+     * @param city the city
+     * @param plugin the Plugin
+     * @return the history entries linked to the code and date of validity start of the city
+     */
+    List<CityChanges> selectCityHistory( City city, Plugin plugin );
+
     City selectCityByCodeAndDate(String code, Date date, Plugin plugin);
 }

@@ -1,0 +1,30 @@
+<#-- Refusal of city or country changes with a comment: the button opens a collapsible row holding the comment form -->
+<#function refuseFormId changes>
+	<#return "refuse-${changes.code!''}-${changes.dateValidityStart?string('yyyyMMdd')}" />
+</#function>
+<#macro refuseButton changes>
+	<#local formId = refuseFormId( changes ) />
+	<@button type='button' title='#i18n{geocodes.manage_cities.refuse}' buttonIcon='trash' hideTitle=['all'] params='data-bs-toggle="collapse" data-bs-target="#${formId}" aria-expanded="false" aria-controls="${formId}"' />
+</#macro>
+<#macro refuseRow changes jsp action colspan>
+	<#local formId = refuseFormId( changes ) />
+	<@tr id=formId class='collapse'>
+		<@td colspan=colspan>
+			<@tform method='post' action=jsp>
+				<@input type='hidden' name='action' value=action />
+				<@input type='hidden' name='codeChanges' value='${changes.code!}' />
+				<@input type='hidden' name='dateChanges' value='${changes.dateValidityStart}' />
+				<@formGroup labelFor='${formId}-comment' labelKey='#i18n{geocodes.refuse_changes.labelComment}'>
+					<@input type='textarea' name='comment' id='${formId}-comment' rows=3 maxlength=1000 />
+				</@formGroup>
+				<@button type='submit' title='#i18n{geocodes.refuse_changes.buttonRefuse}' buttonIcon='trash' color='danger' />
+			</@tform>
+		</@td>
+	</@tr>
+</#macro>
+<#-- Comment shown under the status of refused changes -->
+<#macro changesComment changes>
+	<#if changes.comment?has_content>
+		<div class="text-muted small text-wrap">${changes.comment?html}</div>
+	</#if>
+</#macro>

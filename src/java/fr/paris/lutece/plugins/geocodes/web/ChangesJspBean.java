@@ -212,12 +212,7 @@ public class ChangesJspBean extends AbstractManageGeoCodesJspBean <String, CityG
     @Action( ACTION_DENY_CHANGES )
     public String doRefuseModification ( HttpServletRequest request )
     {
-        String code = request.getParameter(PARAMETER_CODE_CHANGES);
-        Date date = this.extractDate(request.getParameter(PARAMETER_DATE_CHANGES));
-        CityChanges cityChanges = CityHome.getCityChangesByCodeAndDate( code, date  );
-
-        cityChanges.setStatus(GeocodesChangesStatusEnum.REFUSED.toString());
-        CityHome.updateChanges(cityChanges);
+        this.refuseCityChanges( request );
 
         return redirectView( request, VIEW_MANAGE_CHANGES);
     }
@@ -251,13 +246,7 @@ public class ChangesJspBean extends AbstractManageGeoCodesJspBean <String, CityG
     @Action( ACTION_DENY_NEW_CITY )
     public String doDenyNewCity ( HttpServletRequest request )
     {
-        String code = request.getParameter(PARAMETER_CODE_CHANGES);
-        Date date = this.extractDate(request.getParameter(PARAMETER_DATE_CHANGES));
-        CityChanges cityChanges = CityHome.getCityChangesByCodeAndDate( code, date  );
-
-        cityChanges.setDateLastUpdate(new Date());
-        cityChanges.setStatus(GeocodesChangesStatusEnum.REFUSED.toString());
-        CityHome.updateChanges(cityChanges);
+        this.refuseCityChanges( request );
 
         return redirectView( request, VIEW_MANAGE_CHANGES);
     }

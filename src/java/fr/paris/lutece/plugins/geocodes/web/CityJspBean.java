@@ -164,6 +164,11 @@ public class CityJspBean extends AbstractManageGeoCodesJspBean <Integer, City>
         final Map<String, Object> model = getPaginatedListModel( request, MARK_CITY_LIST, _listIdCities, JSP_MANAGE_CITIES, this.cleanLabel( cityLabel ),
                 cityCode, null, null, placeCode, approximate );
 
+        // History is only needed by the displayed page, not by the export which also uses getItemsFromIds
+        @SuppressWarnings( "unchecked" )
+        final List<City> listCity = (List<City>) model.get( MARK_CITY_LIST );
+        listCity.forEach( city -> city.setListHistory( city.getDateValidityStart( ) == null ? new ArrayList<>( ) : CityHome.getCityHistory( city ) ) );
+
         return getPage( PROPERTY_PAGE_TITLE_MANAGE_CITIES, TEMPLATE_MANAGE_CITIES, model );
     }
 
@@ -325,12 +330,7 @@ public class CityJspBean extends AbstractManageGeoCodesJspBean <Integer, City>
     @Action( ACTION_DENY_CHANGES )
     public String doRefuseModification ( HttpServletRequest request )
     {
-        String code = request.getParameter(PARAMETER_CODE_CHANGES);
-        Date date = this.extractDate(request.getParameter(PARAMETER_DATE_CHANGES));
-        CityChanges cityChanges = CityHome.getCityChangesByCodeAndDate( code, date  );
-
-        cityChanges.setStatus(GeocodesChangesStatusEnum.REFUSED.toString());
-        CityHome.updateChanges(cityChanges);
+        this.refuseCityChanges( request );
 
         return redirectView( request, VIEW_MANAGE_CITIES);
     }

@@ -1,4 +1,5 @@
 <#include "managegeocodes_tabs.html"/>
+<#include "refuse_changes_form.html"/>
 <@pageContainer>
 	<@pageColumn>
 		<@pageHeader title='#i18n{geocodes.manage_cities.title}'>
@@ -230,15 +231,68 @@
 														<#default>
 															${city.cityChanges.status}<#break>
 													</#switch>
+													<@changesComment changes=city.cityChanges />
 												</@td>
 												<@td>
 													<#if city.cityChanges.status == "PENDING" >
 														<@aButton href='jsp/admin/plugins/geocodes/ManageCities.jsp?action=applyCityChanges&codeChanges=${city.cityChanges.code}&dateChanges=${city.cityChanges.dateValidityStart}' title='#i18n{geocodes.manage_cities.apply}' buttonIcon='check' hideTitle=['all'] />
-														<@aButton href='jsp/admin/plugins/geocodes/ManageCities.jsp?action=denyChanges&codeChanges=${city.cityChanges.code}&dateChanges=${city.cityChanges.dateValidityStart}' title='#i18n{geocodes.manage_cities.refuse}' buttonIcon='trash' hideTitle=['all'] />
+														<@refuseButton changes=city.cityChanges />
 													</#if>
 												</@td>
 											</@tr>
+											<#if city.cityChanges.status == "PENDING" >
+												<@refuseRow changes=city.cityChanges jsp='jsp/admin/plugins/geocodes/ManageCities.jsp' action='denyChanges' colspan=13 />
+											</#if>
 										</#if>
+									</@table>
+									<h2><span>#i18n{geocodes.manage_cities.history.title}</span></h2>
+									<@table headBody=true>
+										<@tr>
+											<@th>#i18n{geocodes.manage_cities.columnDateLastUpdate}</@th>
+											<@th>#i18n{geocodes.manage_cities.columnAuthor}</@th>
+											<@th>#i18n{geocodes.manage_cities.columnStatus}</@th>
+											<@th>#i18n{geocodes.manage_cities.columnCodeCountry}</@th>
+											<@th>#i18n{geocodes.manage_cities.columnValue}</@th>
+											<@th>#i18n{geocodes.manage_cities.columnCodeZone}</@th>
+											<@th>#i18n{geocodes.manage_cities.labelValueMin}</@th>
+											<@th>#i18n{geocodes.manage_cities.labelValueMinComplete}</@th>
+											<@th>#i18n{geocodes.manage_cities.columnDateValidityStart}</@th>
+											<@th>#i18n{geocodes.manage_cities.columnDateValidityEnd}</@th>
+											<@th>#i18n{geocodes.manage_cities.columnDeprecated}</@th>
+											<@th>#i18n{geocodes.manage_countries.history.columnComment}</@th>
+										</@tr>
+										<@tableHeadBodySeparator />
+										<#list city.listHistory![] as history >
+											<@tr>
+												<@td>${history.dateLastUpdate!''}</@td>
+												<@td>${history.author!''}</@td>
+												<@td>
+													<#switch history.status!''>
+														<#case "APPLIED">
+														<@tag color="success">#i18n{geocodes.manage_cities.columnApplied.applied}</@tag><#break>
+														<#case "PENDING">
+														<@tag color="warning">#i18n{geocodes.manage_cities.columnApplied.pending}</@tag><#break>
+														<#case "REFUSED">
+														<@tag color="danger">#i18n{geocodes.manage_cities.columnApplied.refused}</@tag><#break>
+														<#default>
+														${history.status!''}<#break>
+													</#switch>
+												</@td>
+												<@td>${history.codeCountry!''}</@td>
+												<@td>${history.value!''}</@td>
+												<@td>${history.codeZone!''}</@td>
+												<@td>${history.valueMin!''}</@td>
+												<@td>${history.valueMinComplete!''}</@td>
+												<@td>${history.dateValidityStart!''}</@td>
+												<@td>${history.dateValidityEnd!''}</@td>
+												<@td><#if history.deprecated>#i18n{geocodes.manage_cities.columnDeprecated.true}<#else>#i18n{geocodes.manage_cities.columnDeprecated.false}</#if></@td>
+												<@td class="text-wrap">${(history.comment!'')?html}</@td>
+											</@tr>
+										<#else>
+											<@tr>
+												<@td colspan=12>#i18n{geocodes.manage_cities.history.empty}</@td>
+											</@tr>
+										</#list>
 									</@table>
 								</@offcanvas>
 								<@aButton href='jsp/admin/plugins/geocodes/ManageCities.jsp?action=confirmRemoveCity&id=${city.id}' title='#i18n{portal.util.labelDelete}' buttonIcon='trash' hideTitle=['all'] color='btn-danger' />

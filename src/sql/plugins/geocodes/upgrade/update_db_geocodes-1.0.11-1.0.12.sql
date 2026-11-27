@@ -1,5 +1,32 @@
 ALTER TABLE geocodes_city_changes ADD COLUMN linked_code varchar(10) DEFAULT NULL;
 CREATE INDEX IDX_CITY_CHANGES_LINKED_CODE on geocodes_city_changes ( linked_code ASC );
+ALTER TABLE geocodes_city_changes ADD COLUMN comment varchar(1000) DEFAULT NULL;
+
+-- History of every change event on cities, initialized with the current state of each city change
+CREATE TABLE geocodes_city_history (
+	   id_history SERIAL,
+	   code_country varchar(10) default '' NOT NULL,
+	   code varchar(10) default '' NOT NULL,
+	   code_zone varchar(10) default '' NOT NULL,
+	   value varchar(255) default '' NOT NULL,
+	   date_validity_start DATE default '1943-01-01',
+	   date_validity_end DATE default '2999-12-31',
+	   value_min varchar(255) default '' NOT NULL,
+	   value_min_complete varchar(255) default '' NOT NULL,
+	   deprecated SMALLINT DEFAULT 0,
+	   date_update TIMESTAMP NULL,
+	   author varchar(255) default '' NOT NULL,
+	   status varchar(50) DEFAULT '' NOT NULL,
+	   linked_code varchar(10) DEFAULT NULL,
+	   comment varchar(1000) DEFAULT NULL,
+	   PRIMARY KEY (id_history)
+);
+CREATE INDEX IDX_CITY_HISTORY_CODE_DATE on geocodes_city_history ( code ASC, date_validity_start ASC );
+
+INSERT INTO geocodes_city_history ( code_country, code, code_zone, value, date_validity_start, date_validity_end, value_min, value_min_complete, deprecated, date_update, author, status, linked_code )
+SELECT code_country, code, code_zone, value, date_validity_start, date_validity_end, value_min, value_min_complete, deprecated, date_update, author, status, linked_code
+FROM geocodes_city_changes
+ORDER BY date_update, code;
 
 -- Country changes are now keyed like city changes: one change per (code, date_validity_start).
 -- Only the most recent history row of each key is kept.

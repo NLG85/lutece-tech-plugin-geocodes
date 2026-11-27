@@ -354,6 +354,28 @@ public abstract class AbstractManageGeoCodesJspBean <S, T> extends MVCAdminJspBe
     }
 
     /**
+     * Refuse the city changes designated by the request, with the comment typed by the user
+     * @param request the request
+     */
+    protected void refuseCityChanges( HttpServletRequest request )
+    {
+        String code = request.getParameter( PARAMETER_CODE_CHANGES );
+        Date date = this.extractDate( request.getParameter( PARAMETER_DATE_CHANGES ) );
+        CityChanges cityChanges = ( date == null ) ? null : CityHome.getCityChangesByCodeAndDate( code, date );
+
+        if ( cityChanges == null )
+        {
+            throw new AppException( ERROR_NO_CITY_CHANGES_RETURNED );
+        }
+
+        cityChanges.setComment( this.getRefusalComment( request ) );
+        cityChanges.setDateLastUpdate( new Date( ) );
+        cityChanges.setAuthor( this.getUser( ).getEmail( ) );
+        cityChanges.setStatus( GeocodesChangesStatusEnum.REFUSED.toString( ) );
+        CityHome.updateChanges( cityChanges );
+    }
+
+    /**
      * Read the refusal comment typed by the user
      * @param request the request
      * @return the comment, or null if empty

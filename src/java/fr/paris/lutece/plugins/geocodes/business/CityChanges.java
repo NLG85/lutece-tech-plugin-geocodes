@@ -10,6 +10,8 @@ public class CityChanges extends City
 
     private String _strLinkedCode;
 
+    private String _strComment;
+
     public int getIdChanges()
     {
         return _nIdChanges;
@@ -48,5 +50,15 @@ public class CityChanges extends City
     public void setLinkedCode(String strLinkedCode)
     {
         this._strLinkedCode = strLinkedCode;
+    }
+
+    public String getComment()
+    {
+        return _strComment;
+    }
+
+    public void setComment(String strComment)
+    {
+        this._strComment = strComment;
     }
 }

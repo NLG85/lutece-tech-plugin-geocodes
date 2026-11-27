@@ -62,10 +62,33 @@ CREATE TABLE geocodes_city_changes (
 	   author varchar(255) default '' NOT NULL,
 	   status varchar(50) DEFAULT '' NOT NULL,
 	   linked_code varchar(10) DEFAULT NULL,
+	   comment varchar(1000) DEFAULT NULL,
 	   PRIMARY KEY (code, date_validity_start)
 );
 
 CREATE INDEX IDX_CITY_CHANGES_LINKED_CODE on geocodes_city_changes ( linked_code ASC );
+
+-- History of every change event on cities (proposal, application, refusal)
+DROP TABLE IF EXISTS geocodes_city_history;
+CREATE TABLE geocodes_city_history (
+	   id_history int AUTO_INCREMENT,
+	   code_country varchar(10) default '' NOT NULL,
+	   code varchar(10) default '' NOT NULL,
+	   code_zone varchar(10) default '' NOT NULL,
+	   value varchar(255) default '' NOT NULL,
+	   date_validity_start DATE default '1943-01-01',
+	   date_validity_end DATE default '2999-12-31',
+	   value_min varchar(255) default '' NOT NULL,
+	   value_min_complete varchar(255) default '' NOT NULL,
+	   deprecated SMALLINT DEFAULT 0,
+	   date_update TIMESTAMP NULL,
+	   author varchar(255) default '' NOT NULL,
+	   status varchar(50) DEFAULT '' NOT NULL,
+	   linked_code varchar(10) DEFAULT NULL,
+	   comment varchar(1000) DEFAULT NULL,
+	   PRIMARY KEY (id_history)
+);
+CREATE INDEX IDX_CITY_HISTORY_CODE_DATE on geocodes_city_history ( code ASC, date_validity_start ASC );
 
 DROP TABLE IF EXISTS geocodes_country_changes;
 CREATE TABLE geocodes_country_changes (

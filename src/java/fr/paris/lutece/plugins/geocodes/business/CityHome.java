@@ -87,6 +87,7 @@ public final class CityHome
     public static City addCityChanges(City city, String autor, String applied)
     {
         _dao.addCityChanges( city, autor, applied, _plugin );
+        logHistory( CityMapper.cityIntoCityChanges( city, autor, applied ) );
 
         return city;
     }
@@ -94,6 +95,10 @@ public final class CityHome
     public static City addCityChanges(City city, String autor, String applied, String linkedCode)
     {
         _dao.addCityChanges( city, autor, applied, linkedCode, _plugin );
+
+        CityChanges history = CityMapper.cityIntoCityChanges( city, autor, applied );
+        history.setLinkedCode( linkedCode );
+        logHistory( history );
 
         return city;
     }
@@ -121,6 +126,30 @@ public final class CityHome
     public static void updateChanges(CityChanges history )
     {
         _dao.storeChanges( history, _plugin );
+        logHistory( history );
+    }
+
+    /**
+     * Load the history of a city version, most recent first
+     * @param city the city
+     * @return the history entries
+     */
+    public static List<CityChanges> getCityHistory( City city )
+    {
+        return _dao.selectCityHistory( city, _plugin );
+    }
+
+    /**
+     * Log a change event in the city history, dated at the time of the event
+     * @param cityChanges the city changes
+     */
+    private static void logHistory( CityChanges cityChanges )
+    {
+        CityChanges history = CityMapper.cityIntoCityChanges( cityChanges, cityChanges.getAuthor( ), cityChanges.getStatus( ) );
+        history.setLinkedCode( cityChanges.getLinkedCode( ) );
+        history.setComment( cityChanges.getComment( ) );
+        history.setDateLastUpdate( new Date( ) );
+        _dao.insertCityHistory( history, _plugin );
     }
 
     /**

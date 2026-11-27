@@ -42,6 +42,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.util.Date;
 import java.sql.Statement;
+import java.sql.Timestamp;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -81,11 +82,13 @@ public final class CityDAO implements ICityDAO
     private static final String SQL_QUERY_SELECTALL_BY_ONE_CODE = "SELECT id_city, code_country, code, value, code_zone, date_validity_start, date_validity_end, value_min, value_min_complete, date_last_update, deprecated FROM geocodes_city WHERE code = ? AND deprecated = ? ORDER BY date_validity_start";
     private static final String SQL_QUERY_SELECTALL_BY_LAST_DATE = "SELECT id_city, code_country, code, value, code_zone, date_validity_start, date_validity_end, value_min, value_min_complete, date_last_update, deprecated FROM geocodes_city order by date_last_update, code";
 	private static final String SQL_QUERY_INSERT_HISTORY = "INSERT INTO geocodes_city_changes (code_country, code, value, code_zone, date_validity_start, date_validity_end, value_min, value_min_complete, deprecated, date_update, author, status, linked_code ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )";
-	private static final String SQL_QUERY_SELECT_HISTORY_BY_CODE_AND_DATE = "SELECT code_country, code, code_zone, value, date_validity_start, date_validity_end, value_min, value_min_complete, deprecated, date_update, author, status, linked_code FROM geocodes_city_changes WHERE code = ? AND date_validity_start = ? ORDER BY date_update DESC";
+	private static final String SQL_QUERY_SELECT_HISTORY_BY_CODE_AND_DATE = "SELECT code_country, code, code_zone, value, date_validity_start, date_validity_end, value_min, value_min_complete, deprecated, date_update, author, status, linked_code, comment FROM geocodes_city_changes WHERE code = ? AND date_validity_start = ? ORDER BY date_update DESC";
 	private static final String SQL_QUERY_SELECT_CITY_BY_CODE_AND_DATE = "SELECT id_city, code_country, code, value, code_zone, date_validity_start, date_validity_end, value_min, value_min_complete, deprecated, date_last_update FROM geocodes_city WHERE code = ? AND date_validity_start = ? AND deprecated = ? ORDER BY date_last_update DESC";
-	private static final String SQL_QUERY_SELECT_HISTORY_BY_CODE = "SELECT code_country, code, code_zone, value, date_validity_start, date_validity_end, value_min, value_min_complete, deprecated, date_update, author, status, linked_code FROM geocodes_city_changes WHERE code = ? ORDER BY date_validity_start";
-	private static final String SQL_QUERY_SELECT_HISTORY_BY_LINKED_CODE = "SELECT code_country, code, code_zone, value, date_validity_start, date_validity_end, value_min, value_min_complete, deprecated, date_update, author, status, linked_code FROM geocodes_city_changes WHERE linked_code = ? ORDER BY date_validity_start";
-	private static final String SQL_QUERY_UPDATE_HISTORY = "UPDATE geocodes_city_changes SET code_country = ?, code = ?, value = ?, code_zone = ?, date_validity_start = ?, date_validity_end = ?, value_min = ?, value_min_complete = ?, date_update = ?, deprecated = ?, author = ?, status = ?, linked_code = ? WHERE code = ? AND date_validity_start = ?";
+	private static final String SQL_QUERY_SELECT_HISTORY_BY_CODE = "SELECT code_country, code, code_zone, value, date_validity_start, date_validity_end, value_min, value_min_complete, deprecated, date_update, author, status, linked_code, comment FROM geocodes_city_changes WHERE code = ? ORDER BY date_validity_start";
+	private static final String SQL_QUERY_SELECT_HISTORY_BY_LINKED_CODE = "SELECT code_country, code, code_zone, value, date_validity_start, date_validity_end, value_min, value_min_complete, deprecated, date_update, author, status, linked_code, comment FROM geocodes_city_changes WHERE linked_code = ? ORDER BY date_validity_start";
+	private static final String SQL_QUERY_UPDATE_HISTORY = "UPDATE geocodes_city_changes SET code_country = ?, code = ?, value = ?, code_zone = ?, date_validity_start = ?, date_validity_end = ?, value_min = ?, value_min_complete = ?, date_update = ?, deprecated = ?, author = ?, status = ?, linked_code = ?, comment = ? WHERE code = ? AND date_validity_start = ?";
+	private static final String SQL_QUERY_INSERT_CITY_HISTORY = "INSERT INTO geocodes_city_history ( code_country, code, value, code_zone, date_validity_start, date_validity_end, value_min, value_min_complete, deprecated, date_update, author, status, linked_code, comment ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )";
+	private static final String SQL_QUERY_SELECT_CITY_HISTORY = "SELECT code_country, code, code_zone, value, date_validity_start, date_validity_end, value_min, value_min_complete, deprecated, date_update, author, status, linked_code, comment FROM geocodes_city_history WHERE code = ? AND date_validity_start = ? ORDER BY id_history DESC";
 	private static final String SQL_QUERY_VERIFY_CHANGE_EXISTENCE = "SELECT code_country FROM geocodes_city_changes WHERE code = ? AND date_validity_start = ?";
 
 	/**
@@ -219,7 +222,8 @@ public final class CityDAO implements ICityDAO
 				cityChanges.setDateLastUpdate( daoUtil.getDate( nIndex++ ) );
 				cityChanges.setAuthor( daoUtil.getString( nIndex++ ) );
 				cityChanges.setStatus( daoUtil.getString( nIndex++ ) );
-				cityChanges.setLinkedCode( daoUtil.getString( nIndex ) );
+				cityChanges.setLinkedCode( daoUtil.getString( nIndex++ ) );
+				cityChanges.setComment( daoUtil.getString( nIndex ) );
 
 				return cityChanges;
 			}
@@ -258,7 +262,8 @@ public final class CityDAO implements ICityDAO
 				cityChanges.setDateLastUpdate( daoUtil.getDate( nIndex++ ) );
 				cityChanges.setAuthor( daoUtil.getString( nIndex++ ) );
 				cityChanges.setStatus( daoUtil.getString( nIndex++ ) );
-				cityChanges.setLinkedCode( daoUtil.getString( nIndex ) );
+				cityChanges.setLinkedCode( daoUtil.getString( nIndex++ ) );
+				cityChanges.setComment( daoUtil.getString( nIndex ) );
 				cityList.add( cityChanges );
 			}
 			return cityList;
@@ -295,11 +300,80 @@ public final class CityDAO implements ICityDAO
 				cityChanges.setDateLastUpdate( daoUtil.getDate( nIndex++ ) );
 				cityChanges.setAuthor( daoUtil.getString( nIndex++ ) );
 				cityChanges.setStatus( daoUtil.getString( nIndex++ ) );
-				cityChanges.setLinkedCode( daoUtil.getString( nIndex ) );
+				cityChanges.setLinkedCode( daoUtil.getString( nIndex++ ) );
+				cityChanges.setComment( daoUtil.getString( nIndex ) );
 				cityList.add( cityChanges );
 			}
 			return cityList;
 		}
+	}
+
+	/**
+	 * {@inheritDoc }
+	 */
+	@Override
+	public void insertCityHistory( CityChanges cityChanges, Plugin plugin )
+	{
+		try( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT_CITY_HISTORY, plugin ) )
+		{
+			int nIndex = 1;
+			daoUtil.setString( nIndex++ , cityChanges.getCodeCountry( ) );
+			daoUtil.setString( nIndex++ , cityChanges.getCode( ) );
+			daoUtil.setString( nIndex++ , cityChanges.getValue( ) );
+			daoUtil.setString( nIndex++ , StringUtils.defaultString( cityChanges.getCodeZone( ) ) );
+			daoUtil.setDate( nIndex++, new java.sql.Date( cityChanges.getDateValidityStart( ).getTime( ) ) );
+			daoUtil.setDate( nIndex++, new java.sql.Date( cityChanges.getDateValidityEnd( ).getTime( ) ) );
+			daoUtil.setString( nIndex++ , StringUtils.defaultString( cityChanges.getValueMin( ) ) );
+			daoUtil.setString( nIndex++ , StringUtils.defaultString( cityChanges.getValueMinComplete( ) ) );
+			daoUtil.setBoolean( nIndex++, cityChanges.isDeprecated( ) );
+			daoUtil.setTimestamp( nIndex++, new Timestamp( cityChanges.getDateLastUpdate( ).getTime( ) ) );
+			daoUtil.setString( nIndex++ , StringUtils.defaultString( cityChanges.getAuthor( ) ) );
+			daoUtil.setString( nIndex++ , StringUtils.defaultString( cityChanges.getStatus( ) ) );
+			daoUtil.setString( nIndex++ , cityChanges.getLinkedCode( ) );
+			daoUtil.setString( nIndex, cityChanges.getComment( ) );
+
+			daoUtil.executeUpdate( );
+		}
+	}
+
+	/**
+	 * {@inheritDoc }
+	 */
+	@Override
+	public List<CityChanges> selectCityHistory( City city, Plugin plugin )
+	{
+		List<CityChanges> listHistory = new ArrayList<>( );
+		try( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_SELECT_CITY_HISTORY, plugin ) )
+		{
+			daoUtil.setString( 1 , city.getCode( ) );
+			daoUtil.setDate( 2 , new java.sql.Date( city.getDateValidityStart( ).getTime( ) ) );
+
+			daoUtil.executeQuery( );
+
+			while ( daoUtil.next( ) )
+			{
+				CityChanges history = new CityChanges( );
+				int nIndex = 1;
+
+				history.setCodeCountry( daoUtil.getString( nIndex++ ) );
+				history.setCode( daoUtil.getString( nIndex++ ) );
+				history.setCodeZone( daoUtil.getString( nIndex++ ) );
+				history.setValue( daoUtil.getString( nIndex++ ) );
+				history.setDateValidityStart( daoUtil.getDate( nIndex++ ) );
+				history.setDateValidityEnd( daoUtil.getDate( nIndex++ ) );
+				history.setValueMin( daoUtil.getString( nIndex++ ) );
+				history.setValueMinComplete( daoUtil.getString( nIndex++ ) );
+				history.setDeprecated( daoUtil.getBoolean( nIndex++ ) );
+				// History dates keep the time of the event
+				history.setDateLastUpdate( daoUtil.getTimestamp( nIndex++ ) );
+				history.setAuthor( daoUtil.getString( nIndex++ ) );
+				history.setStatus( daoUtil.getString( nIndex++ ) );
+				history.setLinkedCode( daoUtil.getString( nIndex++ ) );
+				history.setComment( daoUtil.getString( nIndex ) );
+				listHistory.add( history );
+			}
+		}
+		return listHistory;
 	}
 
     /**
@@ -325,6 +399,7 @@ public final class CityDAO implements ICityDAO
 			daoUtil.setString( nIndex++, cityChanges.getAuthor());
 			daoUtil.setString( nIndex++, cityChanges.getStatus());
 			daoUtil.setString( nIndex++ , cityChanges.getLinkedCode( ) );
+			daoUtil.setString( nIndex++ , cityChanges.getComment( ) );
 			daoUtil.setString( nIndex++ , cityChanges.getCode( ) );
 			daoUtil.setDate( nIndex, new java.sql.Date( cityChanges.getDateValidityStart( ).getTime( ) ) );
 

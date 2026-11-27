@@ -1,4 +1,5 @@
 <#include "managegeocodes_tabs.html"/>
+<#include "refuse_changes_form.html"/>
 <@pageContainer>
     <@pageColumn>
         <@pageHeader title='#i18n{geocodes.manage_changes.title}'>
@@ -190,14 +191,18 @@
                                                             <#default>
                                                                 ${city.cityChanges.status!''}<#break>
                                                         </#switch>
+                                                        <@changesComment changes=city.cityChanges />
                                                     </@td>
                                                     <@td>
                                                         <#if city.cityChanges.status == "PENDING" >
                                                             <@aButton href='jsp/admin/plugins/geocodes/ManageChanges.jsp?action=applyCityChanges&codeChanges=${city.cityChanges.code}&dateChanges=${city.cityChanges.dateValidityStart}' title='#i18n{geocodes.manage_cities.apply}' buttonIcon='check' hideTitle=['all'] />
-                                                            <@aButton href='jsp/admin/plugins/geocodes/ManageChanges.jsp?action=denyChanges&codeChanges=${city.cityChanges.code}&dateChanges=${city.cityChanges.dateValidityStart}' title='#i18n{geocodes.manage_cities.refuse}' buttonIcon='trash' hideTitle=['all'] />
+                                                            <@refuseButton changes=city.cityChanges />
                                                         </#if>
                                                     </@td>
                                                 </@tr>
+                                                <#if city.cityChanges.status == "PENDING" >
+                                                <@refuseRow changes=city.cityChanges jsp='jsp/admin/plugins/geocodes/ManageChanges.jsp' action='denyChanges' colspan=12 />
+                                                        </#if>
                                             </#if>
                                         </@table>
                                         <br/>
@@ -263,14 +268,18 @@
                                                         <#default>
                                                             ${cityChanges.status!''}<#break>
                                                     </#switch>
+                                                    <@changesComment changes=cityChanges />
                                                 </@td>
                                                 <@td>
                                                     <#if cityChanges.status == "PENDING" >
                                                         <@aButton href='jsp/admin/plugins/geocodes/ManageChanges.jsp?action=applyNewCity&codeChanges=${cityChanges.code}&dateChanges=${cityChanges.dateValidityStart}' title='#i18n{geocodes.manage_cities.apply}' buttonIcon='check' hideTitle=['all'] />
-                                                        <@aButton href='jsp/admin/plugins/geocodes/ManageChanges.jsp?action=denyNewCity&codeChanges=${cityChanges.code}&dateChanges=${cityChanges.dateValidityStart}' title='#i18n{geocodes.manage_cities.refuse}' buttonIcon='trash' hideTitle=['all'] />
+                                                        <@refuseButton changes=cityChanges />
                                                     </#if>
                                                 </@td>
                                             </@tr>
+                                            <#if cityChanges.status == "PENDING" >
+                                            <@refuseRow changes=cityChanges jsp='jsp/admin/plugins/geocodes/ManageChanges.jsp' action='denyNewCity' colspan=12 />
+                                                    </#if>
                                         </#list>
                                     </@table>
                                 </@offcanvas>
